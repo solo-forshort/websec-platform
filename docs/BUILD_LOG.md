@@ -2,6 +2,82 @@
 
 ---
 
+## Stage 1 — Authentication, authorisation, and target management
+
+**Date:** 2026-12-01
+
+### What was built
+
+- **Sign-up / login / logout** using Django's built-in auth views and password validators.
+  Sign-up always creates role `developer`; `admin` and `viewer` roles are granted only
+  through the Django admin.
+- **Auth signals** (`core/signals.py`): AuditLog entries for login, logout, and failed
+  login (stores attempted username, never the password).
+- **Secure cookie settings**: `SESSION_COOKIE_HTTPONLY`, `CSRF_COOKIE_HTTPONLY`,
+  `SESSION_COOKIE_SAMESITE='Lax'`; `*_SECURE` and HSTS flags gated on `PRODUCTION` env var.
+- **`TargetAccess` model**: explicit viewer/manager grants between users, enforcing that
+  a `viewer`-role user can never receive `manager` access.
+- **`core/permissions.py`**: `can_view`, `can_manage`, `targets_visible_to` — admins
+  see everything, owners are always managers, grants are checked for everyone else.
+  Hidden targets return 404 so their existence is not leaked.
+- **`core/services.py`** extended with: `register_target`, `verify_target` (with SSRF
+  protection — hostname resolved once, private/reserved IPs blocked unless
+  `ALLOW_LOCAL_TARGETS=true`, redirects disabled, 1 KB cap, constant-time token
+  comparison), `share_target`, `revoke_access`, `assert_can_scan`.
+- **URL change resets `is_verified`** in `Target.save()`.
+- **`scanner/services.start_scan`** now calls `assert_can_scan` first.
+- **Django admin**: `TargetAccess` registered; "Mark selected targets as verified"
+  action added to `TargetAdmin` with audit logging.
+- **Views and templates**: target list, create, detail (with token/well-known
+  instructions and sharing UI), edit, delete (confirmation), verify-now POST endpoint.
+  All state-changing views use POST + CSRF. Unauthenticated users are redirected to
+  login. Hidden targets return 404.
+- **`core/forms.py`**: `SignUpForm`, `TargetCreateForm`, `TargetEditForm`, `ShareTargetForm`.
+- **`core/urls.py`** and `secplatform/urls.py` wired together; root redirects to `/targets/`.
+- **`templates/base.html`**: semantic HTML base with nav, messages, minimal inline styles.
+- **36 new tests** in `core/tests/test_stage1.py` covering all permission rules, 404
+  for hidden targets, `assert_can_scan` cases, verification success/failure/network
+  error/audit, all four SSRF block cases, redirect-not-followed, URL-change reset,
+  failed login audit, and revoke_access.
+
+### Why it is needed for the brief
+
+The brief requires that only verified owners can run scans, that sharing and role
+separation are enforced, and that every action is audited. This stage delivers all
+three: the access model gates every downstream feature, the SSRF-safe verification
+proves ownership without being exploitable, and the audit signals give the platform a
+tamper-evident record from the first user action.
+
+### How to run it
+
+```bash
+pip install -r requirements.txt
+python manage.py makemigrations
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver   # → http://127.0.0.1:8000/
+
+pytest -v
+```
+
+Add `ALLOW_LOCAL_TARGETS=true` to `.env` to verify targets running on localhost
+(e.g. the Juice Shop container at `http://localhost:3000`).
+
+Use the Django admin → Targets → "Mark selected targets as verified" to verify a target
+without hosting the token file, for demo purposes.
+
+### Explain it like I'm 5
+
+Imagine the platform is a building with locked rooms. This stage puts a security desk
+at the front door (login), hands out ID badges saying whether you are a developer,
+admin, or viewer, and writes down in a diary every time someone walks in, out, or
+tries the wrong door code. It also adds a "prove you own this website" step — like
+leaving a note in a specific spot on your website so we can check it's really yours
+before letting anyone scan it. We also made sure nobody can trick the platform into
+checking notes hidden inside our own building instead of out on the internet.
+
+---
+
 ## Stage 0 — Project foundation
 
 **Date:** 2026-12-01

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}New Target — WebSec Platform{% endblock %}
+{% block content %}
+<h1>Register a new target</h1>
+<form method="post" style="max-width: 500px;">
+  {% csrf_token %}
+  {% for field in form %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<small style="color:#666">{{ field.help_text }}</small>{% endif %}
+    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+  <div style="margin-top: 1rem; display:flex; gap: 0.5rem;">
+    <button type="submit" class="btn btn-primary">Create target</button>
+    <a href="{% url 'target_list' %}" class="btn">Cancel</a>
+  </div>
+</form>
+{% endblock %}

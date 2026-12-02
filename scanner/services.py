@@ -22,9 +22,12 @@ def start_scan(
     """Validate target ownership and verification, enqueue the Celery task,
     write an AuditLog entry, and return the new Scan object.
 
-    Not yet implemented — raises NotImplementedError until Stage 2.
+    Stage 1: assert_can_scan is called here; full implementation in Stage 2.
     """
-    raise NotImplementedError("start_scan will be implemented in Stage 2.")
+    from core.services import assert_can_scan  # service-layer boundary
+
+    assert_can_scan(requested_by, target)
+    raise NotImplementedError("start_scan enqueue logic will be implemented in Stage 2.")
 
 
 def get_scan(scan_id: uuid.UUID) -> Any:

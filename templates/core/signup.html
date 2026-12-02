@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign up — WebSec Platform{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<p>All new accounts are created with the <strong>developer</strong> role. An admin can change this later.</p>
+<form method="post" style="max-width: 400px;">
+  {% csrf_token %}
+  {% for field in form %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.help_text %}<small style="color:#666">{{ field.help_text }}</small>{% endif %}
+    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+  {% if form.non_field_errors %}
+    <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div style="margin-top: 1rem;">
+    <button type="submit" class="btn btn-primary">Create account</button>
+  </div>
+</form>
+<p style="margin-top: 1rem;">Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+{% endblock %}

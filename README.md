@@ -56,7 +56,29 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Then open <http://127.0.0.1:8000/admin/>.
+Then open <http://127.0.0.1:8000/>. You will be redirected to the login page.
+The Django admin is at <http://127.0.0.1:8000/admin/>.
+
+---
+
+## Target ownership verification
+
+When you register a target, the platform generates a unique token. To verify ownership:
+
+1. Go to the target's detail page — it shows the exact URL and token.
+2. Publish a file at `<your-target-url>/.well-known/websec-verify.txt` containing
+   **only** the token (no newline, no extra whitespace).
+3. Click **Verify now**. The platform fetches that URL, compares the token, and marks
+   the target as verified.
+
+For the **demo / local development** environment (e.g. OWASP Juice Shop on
+`http://localhost:3000`), you cannot publish a token file on Juice Shop. Instead:
+
+1. Add `ALLOW_LOCAL_TARGETS=true` to your `.env`.
+2. In the Django admin, select the target and use the
+   **"Mark selected targets as verified"** action.
+
+Scans can only be run against verified targets.
 
 ---
 

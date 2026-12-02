@@ -1,9 +1,10 @@
 """Admin registration for core models."""
 
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from core.models import AuditLog, Target, User
+from core.models import AuditLog, Target, TargetAccess, User
+from core.services import log_action
 
 
 @admin.register(User)
@@ -20,6 +21,24 @@ class UserAdmin(BaseUserAdmin):
     )
 
 
+@admin.action(description="Mark selected targets as verified (admin override)")
+def mark_verified(modeladmin, request, queryset):
+    """Admin action: set is_verified=True and write an audit entry for each target."""
+    count = 0
+    for target in queryset:
+        if not target.is_verified:
+            target.is_verified = True
+            target.save(update_fields=["is_verified"])
+            log_action(
+                user=request.user,
+                action="target_verified_admin_override",
+                target=target,
+                details={"admin": request.user.username},
+            )
+            count += 1
+    messages.success(request, f"{count} target(s) marked as verified.")
+
+
 @admin.register(Target)
 class TargetAdmin(admin.ModelAdmin):
     """Admin view for scan targets."""
@@ -28,6 +47,17 @@ class TargetAdmin(admin.ModelAdmin):
     list_filter = ("is_verified",)
     search_fields = ("name", "url", "owner__username")
     readonly_fields = ("verification_token", "created_at")
+    actions = [mark_verified]
+
+
+@admin.register(TargetAccess)
+class TargetAccessAdmin(admin.ModelAdmin):
+    """Admin view for target access grants."""
+
+    list_display = ("target", "user", "level", "granted_by", "created_at")
+    list_filter = ("level",)
+    search_fields = ("target__name", "user__username")
+    readonly_fields = ("created_at",)
 
 
 @admin.register(AuditLog)

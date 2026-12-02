@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}{{ target.name }} — WebSec Platform{% endblock %}
+{% block content %}
+<h1>{{ target.name }}</h1>
+<p>
+  <strong>URL:</strong> {{ target.url }}<br>
+  <strong>Owner:</strong> {{ target.owner.username }}<br>
+  <strong>Status:</strong>
+  {% if target.is_verified %}
+    <span class="badge badge-green">Verified</span>
+  {% else %}
+    <span class="badge badge-grey">Not verified</span>
+  {% endif %}
+</p>
+
+{% if user_can_manage %}
+  <p>
+    <a href="{% url 'target_edit' target.pk %}" class="btn">Edit</a>
+    <a href="{% url 'target_delete' target.pk %}" class="btn btn-danger">Delete</a>
+  </p>
+{% endif %}
+
+{% if user_can_manage and not target.is_verified %}
+<section style="margin-top: 1.5rem; padding: 1rem; border: 1px solid #ccc; border-radius: 4px;">
+  <h2>Verify ownership</h2>
+  <p>To prove you own this target, publish a file at:</p>
+  <pre>{{ well_known_url }}</pre>
+  <p>The file must contain <strong>exactly</strong> this token (nothing else, no newline):</p>
+  <pre><code>{{ target.verification_token }}</code></pre>
+  <p>Once the file is live, click the button below:</p>
+  <form method="post" action="{% url 'target_verify' target.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Verify now</button>
+  </form>
+</section>
+{% endif %}
+
+<section style="margin-top: 1.5rem;">
+  <h2>Access</h2>
+  <table>
+    <thead>
+      <tr><th>User</th><th>Level</th><th>Granted by</th>{% if user_can_manage %}<th></th>{% endif %}</tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ target.owner.username }}</td>
+        <td>manager <em>(owner)</em></td>
+        <td>—</td>
+        {% if user_can_manage %}<td></td>{% endif %}
+      </tr>
+      {% for grant in grants %}
+      <tr>
+        <td>{{ grant.user.username }}</td>
+        <td>{{ grant.level }}</td>
+        <td>{{ grant.granted_by.username|default:"—" }}</td>
+        {% if user_can_manage %}
+        <td>
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="form_action" value="revoke">
+            <input type="hidden" name="grantee_id" value="{{ grant.user.pk }}">
+            <button type="submit" class="btn btn-danger" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;">Revoke</button>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% empty %}
+        {% if user_can_manage %}<tr><td colspan="4">No additional access grants.</td></tr>{% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if user_can_manage %}
+  <h3 style="margin-top: 1rem;">Share with another user</h3>
+  <form method="post" style="max-width: 400px;">
+    {% csrf_token %}
+    <input type="hidden" name="form_action" value="share">
+    {% for field in share_form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<small style="color:#666">{{ field.help_text }}</small>{% endif %}
+      {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    {% endfor %}
+    <div style="margin-top: 0.75rem;">
+      <button type="submit" class="btn btn-primary">Grant access</button>
+    </div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

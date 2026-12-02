@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}My Targets — WebSec Platform{% endblock %}
+{% block content %}
+<h1>Targets</h1>
+<p><a href="{% url 'target_create' %}" class="btn btn-primary">+ New target</a></p>
+
+{% if targets %}
+<table>
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>URL</th>
+      <th>Status</th>
+      <th>Your access</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for target, level in targets %}
+    <tr>
+      <td><a href="{% url 'target_detail' target.pk %}">{{ target.name }}</a></td>
+      <td>{{ target.url }}</td>
+      <td>
+        {% if target.is_verified %}
+          <span class="badge badge-green">Verified</span>
+        {% else %}
+          <span class="badge badge-grey">Unverified</span>
+        {% endif %}
+      </td>
+      <td>{{ level }}</td>
+      <td><a href="{% url 'target_detail' target.pk %}">View →</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No targets yet. <a href="{% url 'target_create' %}">Register your first target.</a></p>
+{% endif %}
+{% endblock %}

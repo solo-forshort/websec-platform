@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ target.name }} — WebSec Platform{% endblock %}
+{% block content %}
+<h1>Delete target: {{ target.name }}</h1>
+<p>Are you sure you want to delete <strong>{{ target.name }}</strong> ({{ target.url }})?</p>
+<p>This cannot be undone. All associated data will be removed.</p>
+<form method="post" style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+  {% csrf_token %}
+  <button type="submit" class="btn btn-danger">Yes, delete it</button>
+  <a href="{% url 'target_detail' target.pk %}" class="btn">Cancel</a>
+</form>
+{% endblock %}

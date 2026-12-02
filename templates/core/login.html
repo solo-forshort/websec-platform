@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Log in — WebSec Platform{% endblock %}
+{% block content %}
+<h1>Log in</h1>
+<form method="post" style="max-width: 400px;">
+  {% csrf_token %}
+  {% for field in form %}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% endfor %}
+  {% if form.non_field_errors %}
+    <ul class="errorlist">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <div style="margin-top: 1rem;">
+    <button type="submit" class="btn btn-primary">Log in</button>
+  </div>
+</form>
+<p style="margin-top: 1rem;">Don't have an account? <a href="{% url 'signup' %}">Sign up</a></p>
+{% endblock %}
